@@ -21,7 +21,7 @@ import type {
   UserSettings,
 } from '../shared/types';
 import {useTheme} from './hooks/useTheme';
-import {signOut, useSession} from './lib/authClient';
+import {clearInMemoryAuthToken, signOut, useSession} from './lib/authClient';
 import {
   createTransaction,
   deleteTransaction,
@@ -198,11 +198,15 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    await signOut();
-    setActiveTab('home');
-    setFilter(DEFAULT_FILTER);
-    setSearchQuery('');
-    await refetchSession();
+    try {
+      await signOut();
+    } finally {
+      clearInMemoryAuthToken();
+      setActiveTab('home');
+      setFilter(DEFAULT_FILTER);
+      setSearchQuery('');
+      await refetchSession();
+    }
   };
 
   if (sessionLoading) {

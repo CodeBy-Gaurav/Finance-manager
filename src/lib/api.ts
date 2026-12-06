@@ -8,10 +8,15 @@ import type {
   TransactionType,
   UserSettings,
 } from '../../shared/types';
+import {getInMemoryAuthToken} from './authClient';
 
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  headers.set('X-Requested-With', 'FinLedger');
+  headers.set('X-Requested-With', 'FinanceManager');
+  const bearerToken = getInMemoryAuthToken();
+  if (bearerToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${bearerToken}`);
+  }
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }

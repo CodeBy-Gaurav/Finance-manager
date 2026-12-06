@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {motion} from 'motion/react';
 import {AlertCircle, Eye, EyeOff, Loader2, Lock, Mail, User} from 'lucide-react';
 import type {ThemeMode} from '../hooks/useTheme';
-import {signIn, signUp} from '../lib/authClient';
+import {getInMemoryAuthToken, setInMemoryAuthToken, signIn, signUp} from '../lib/authClient';
 import {AppLogo} from './AppLogo';
 import {PWAInstallButton} from './PWAInstallButton';
 import {ThemeToggle} from './ThemeToggle';
@@ -58,22 +58,38 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({theme, onToggleTheme, onS
           name: trimmedName,
         });
         if (res.error) {
-          setError(res.error.message || 'Unable to create your account. Please try again.');
+          if (res.error.status === 404 || res.error.status >= 500) {
+            setError('Authentication server is currently unavailable. Please refresh and try again.');
+          } else {
+            setError(res.error.message || 'Unable to create your account. Please try again.');
+          }
           return;
         }
+        const token = (res.data as {token?: string | null} | null)?.token;
+        if (token && !getInMemoryAuthToken()) setInMemoryAuthToken(token);
       } else {
         const res = await signIn.email({
           email: trimmedEmail,
           password,
         });
         if (res.error) {
-          setError(res.error.message || 'Invalid email or password.');
+          if (res.error.status === 404 || res.error.status >= 500) {
+            setError('Authentication server is currently unavailable. Please refresh and try again.');
+          } else {
+            setError(res.error.message || 'Invalid email or password.');
+          }
           return;
         }
+        const token = (res.data as {token?: string | null} | null)?.token;
+        if (token && !getInMemoryAuthToken()) setInMemoryAuthToken(token);
       }
       onSuccess?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to reach the authentication server. Please check your connection and try again.'
+      );
     } finally {
       setLoading(false);
     }

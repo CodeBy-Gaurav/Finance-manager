@@ -30,7 +30,12 @@ function verifySameOriginOrHeader(req: Request, res: Response, next: NextFunctio
   }
 
   const requestedWith = req.headers['x-requested-with'];
-  if (requestedWith === 'FinLedger') {
+  const authorization = req.headers.authorization;
+  if (
+    requestedWith === 'FinLedger' ||
+    requestedWith === 'FinanceManager' ||
+    (typeof authorization === 'string' && authorization.startsWith('Bearer '))
+  ) {
     next();
     return;
   }

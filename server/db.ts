@@ -1,14 +1,35 @@
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {CurrencyCode, SheetProviderType, SheetStatus, UserSettings} from '../shared/types.ts';
 
-const dataDir = path.resolve(process.cwd(), 'data');
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, {recursive: true});
+function resolveDatabasePath(): string {
+  if (process.env.DATABASE_PATH?.trim()) {
+    const customPath = path.resolve(process.env.DATABASE_PATH.trim());
+    fs.mkdirSync(path.dirname(customPath), {recursive: true});
+    return customPath;
+  }
+
+  // Serverless platforms (e.g., Vercel) mount process.cwd() read-only; use OS tmpdir there.
+  const preferTmp = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  if (!preferTmp) {
+    try {
+      const localDataDir = path.resolve(process.cwd(), 'data');
+      fs.mkdirSync(localDataDir, {recursive: true});
+      fs.accessSync(localDataDir, fs.constants.W_OK);
+      return path.join(localDataDir, 'finledger.db');
+    } catch {
+      // Fall back to writable tmp directory if filesystem is read-only
+    }
+  }
+
+  const tmpDataDir = path.join(os.tmpdir(), 'finance-manager-data');
+  fs.mkdirSync(tmpDataDir, {recursive: true});
+  return path.join(tmpDataDir, 'finledger.db');
 }
 
-const dbPath = path.join(dataDir, 'finledger.db');
+const dbPath = resolveDatabasePath();
 export const db = new Database(dbPath);
 
 // Performance and referential integrity pragmas
