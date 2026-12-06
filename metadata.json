@@ -1,0 +1,8 @@
+{
+  "name": "FinLedger",
+  "description": "Mobile-first Personal Finance Manager PWA with Better Auth, SQLite, and per-user two-way Google Sheets sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
